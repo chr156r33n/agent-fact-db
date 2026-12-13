@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import worker from '../worker/index.js';
 const sql=new DatabaseSync(':memory:');sql.exec('PRAGMA foreign_keys=ON');sql.exec(readFileSync('drizzle/0000_fact_ledger.sql','utf8').replaceAll('--> statement-breakpoint',''));sql.exec(readFileSync('drizzle/0001_agent_fact_proposals.sql','utf8').replaceAll('--> statement-breakpoint',''));sql.exec(readFileSync('drizzle/0002_page_inventory.sql','utf8').replaceAll('--> statement-breakpoint',''));sql.exec(readFileSync('drizzle/0003_dismiss_and_duplicate.sql','utf8').replaceAll('--> statement-breakpoint',''));
+sql.exec(readFileSync('drizzle/0004_property_profiles.sql','utf8'));
 class Statement{constructor(s){this.s=s;this.a=[]}bind(...a){this.a=a;return this}async first(){return sql.prepare(this.s).get(...this.a)||null}async all(){return {results:sql.prepare(this.s).all(...this.a)}}async run(){const r=sql.prepare(this.s).run(...this.a);return {meta:{changes:Number(r.changes)}}}}
 const DB={prepare:s=>new Statement(s),async batch(ss){sql.exec('BEGIN');try{const result=[];for(const s of ss)result.push(await s.run());sql.exec('COMMIT');return result}catch(e){sql.exec('ROLLBACK');throw e}}};
 async function req(path,b,token,user=true,origin=true){const headers={'content-type':'application/json',...(user?{authorization:'Basic '+btoa('admin:local-test-password-more-than-20')}:{}),...(origin?{origin:'https://test.local'}:{}),...(token?{authorization:'Bearer '+token}:{})};const r=await worker.fetch(new Request('https://test.local'+path,{method:b?'POST':'GET',headers,body:b?JSON.stringify(b):undefined}),{DB,ADMIN_PASSWORD:"local-test-password-more-than-20"});const v=await r.text();return {status:r.status,data:r.headers.get('content-type')?.includes('json')?JSON.parse(v):v}}
@@ -160,3 +161,30 @@ assert.ok(inventoryBrand.data.includes('Provenance'));
 const statePages=await req('/api/state');
 assert.ok(statePages.data.pages.some(p=>p.id===pageId&&p.title==='Ocean room'));
 console.log('Passed: review states, correction history, stale updates, CSRF, read/write permissions, list isolation, regeneration, revocation, expiry, no secret leakage, dismiss findings, mark duplicates, page navigation and browser script syntax.');
+
+const profileKey = await post('keys', {name:'Property editor', scopes:['facts:read','profiles:write'], list_ids:[l.id], expires_at:'2030-01-01'});
+const edit = {list_id:l.id, revision:0, slug:'property-a', wikidata_qid:'Q217708', status:'confirmed'};
+assert.equal((await rpc('update_property_profile', edit, profileKey.key)).data.result.isError, undefined);
+const profile = await rpc('get_property_profile', {list_id:l.id}, profileKey.key);
+assert.equal(JSON.parse(profile.data.result.content[0].text).wikidata_qid, 'Q217708');
+assert.equal((await rpc('get_property_profile', {list_id:l2.id}, profileKey.key)).data.result.isError, true);
+assert.equal((await rpc('update_property_profile', {...edit, list_id:l2.id}, profileKey.key)).data.result.isError, true);
+assert.equal((await rpc('update_property_profile', edit, (await post('keys', {name:'Read only', scopes:['facts:read'], list_ids:[l.id], expires_at:'2030-01-01'})).key)).data.result.isError, true);
+assert.equal((await req('/api/property-profile', edit)).status, 409);
+assert.equal((await req('/api/property-profile', {...edit, list_id:l2.id, slug:'property-b'})).status, 409);
+assert.equal((await req('/api/property-profile', {...edit, list_id:l2.id, slug:'property-b', wikidata_qid:'invalid'})).status, 400);
+sql.prepare('INSERT INTO pages VALUES (?,?,?,?,?,?)').run('profile-test-home',l2.id,'https://www.fourseasons.com/property-b/','Home','General','2026-01-01');
+const rows = [
+  ['property-b','Property B','Q5475492','Mapped','','','','Official property URL','https://fourseasons.com/property-b'],
+  ['missing','Missing','','Gap','','','','','https://fourseasons.com/missing']
+];
+const beforeImport = await post('property-profiles/import', {rows});
+assert.deepEqual(beforeImport.rows.map(row => row.outcome), ['Ready','Property not found']);
+assert.equal(sql.prepare('SELECT COUNT(*) AS count FROM property_profiles').get().count, 1);
+const imported = await post('property-profiles/import', {rows, apply:true, approved:[['property-b',l2.id]]});
+assert.equal(imported.saved, 1);
+const repeated = await post('property-profiles/import', {rows, apply:true, approved:[['property-b',l2.id]]});
+assert.deepEqual(repeated.rows.map(row => row.outcome), ['Already saved','Property not found']);
+assert.equal(repeated.saved, 0);
+assert.equal(sql.prepare("SELECT COUNT(*) AS count FROM facts WHERE lower(topic) LIKE '%wikidata%'").get().count, 0);
+console.log('Passed: property mapping, scoped MCP edits, stale edits, duplicate QIDs, import preview and safe re-import.');

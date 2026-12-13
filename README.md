@@ -80,6 +80,10 @@ Create lists by property, brand or business. Add one claim per fact with an opti
 
 Every review appends a history entry. A stale concurrent review fails with HTTP 409 rather than overwriting a newer decision. Source findings can be **dismissed** (kept for audit, hidden from the default list, blocked from promotion) or restored. Agent advisory assessments never approve facts; `mark_fact_duplicate` is the exception that updates authoritative status for duplicate cleanup. One administrator role is supported in this prototype; multi-user roles are not implemented.
 
+## Property Wikidata profiles
+
+The property view displays an editable Wikidata mapping backed by D1 property metadata. Administrators can open **Import CSV** with the Provenance Wikidata mapping export, review exact property matches, and save ready rows. Candidate mappings remain marked for review. Existing profiles with different values are flagged for manual edits, and unresolved CSV rows are displayed in the import results.
+
 ## MCP connection
 
 Use Streamable HTTP at `https://YOUR-WORKER-HOST/mcp` (or `/agent/mcp`) with one header:
@@ -91,6 +95,9 @@ Authorization: Bearer <fact-key>
 Create keys under **Agent access**. Choose `facts:read` and/or `evidence:write`, restrict to selected fact lists, set an expiry, and regenerate or revoke as needed. Unrestricted keys include future lists. Keys are shown once and stored only as SHA-256 hashes. Regeneration revokes the previous key atomically. Administrator credentials do not grant MCP access; agents never receive the administrator password. Caller-supplied identity headers are stripped and cannot bypass authentication.
 
 Tools:
+
+- `get_property_profile`: reads the Wikidata mapping for a scoped `list_id` with `facts:read`.
+- `update_property_profile`: edits property metadata with `profiles:write` and access to the target list. Pass `list_id`, the current `revision` (zero for a new profile), and any of `slug`, `wikidata_qid`, `alternate_qid`, `status`, `note`, or `evidence`. Status is `confirmed`, `review`, or `gap`.
 
 - `list_fact_lists`: list collections within the key's scope.
 - `get_facts`: takes `list_id`; accepted/corrected facts by default. Optional `include_unapproved` returns all states, explicitly labelled. Includes `page_id` when set.
