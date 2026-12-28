@@ -18,6 +18,7 @@ Namespace: `user-agent-fact-db` (HTTP MCP on the Worker `/agent/mcp`).
 - Exception: `mark_fact_duplicate` updates authoritative status (requires `facts:assess`).
 - Findings and assessments are evidence; they do not flip approval by themselves.
 - Quotes must be real page or listing field content, not paraphrases.
+- For webpage-derived proposals or verification findings, first follow [grounded-fact-extraction](../grounded-fact-extraction/SKILL.md). Verify the exact subject, role, value, qualifiers and evidence URL; no inferred property-wide attribution. Report blocked extraction instead of silently bypassing it. Use the snapshot metadata in notes, and never use the grounded extraction workflow to change authoritative status.
 
 ## Tools and scopes
 

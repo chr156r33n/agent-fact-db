@@ -123,9 +123,13 @@ Example initialize request:
 
 The MCP client must support configurable bearer headers. No OAuth flow, long-lived SSE stream, browser cross-origin API or session persistence is implemented. Both supported MCP endpoints are stateless JSON-RPC over HTTP.
 
+## Grounded webpage extraction (pilot)
+
+For webpage-derived fact discovery or verification, agents follow the repository [grounded-fact-extraction skill](.cursor/skills/grounded-fact-extraction/SKILL.md) and [agent instructions](AGENTS.md). The standalone [Python pipeline](fact-extraction/README.md) captures rendered HTML and visible text, uses LangExtract to identify atomic, evidence-backed candidates, then validates exact source spans. Agents resolve subject/role, review evidence, and use the existing scoped MCP to propose pending facts or record findings against accepted/corrected claims. No changes to Worker, D1 or the existing press-sheet/structured-listing clients are required.
+
 ## Source verification workflow
 
-The agent reads approved facts, searches using its own DataForSEO connection, inspects the actual source page, and records a quotation and comparison. First-party = owned; second-party = partner or managed listing; third-party = independent. Establish the actual relationship; hostname alone is insufficient.
+The agent reads approved facts, searches using its own DataForSEO connection, runs the grounded extraction pipeline on candidate web pages, reviews the actual source and entity attribution, and records a quotation and comparison. First-party = owned; second-party = partner or managed listing; third-party = independent. Establish the actual relationship; hostname alone is insufficient.
 
 The app does not run searches or independently fetch/verify submitted quotations. Treat classifications and comparisons as agent-submitted evidence for human review. Reference URLs are not fetched server-side.
 
