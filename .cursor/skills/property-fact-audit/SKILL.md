@@ -22,6 +22,10 @@ Systematise SoT vs listing checks for one property (or a small set).
 
 If Fact DB is `loading`, call `mcp_auth` then retry. If Yext `entities__listEntities` fails schema validation, use `listings__listListings` + `entities__getEntity` with known IDs.
 
+## Required web evidence workflow
+
+For HTML/webpage-derived claims and verification, read and follow [grounded-fact-extraction](../grounded-fact-extraction/SKILL.md). Capture rendered pages, run LangExtract and review the exact evidence, entity and contact/hour role before proposing facts or writing findings. Do not infer that a venue number belongs to the hotel. Yext/GBP structured records retain their source-specific workflow.
+
 ## Checklist
 
 Copy and tick:
@@ -33,7 +37,7 @@ Audit progress:
 - [ ] 3. Load accepted facts (and include_unapproved for pending gaps)
 - [ ] 4. Map Yext entities (hotel + dining + spa/closed)
 - [ ] 5. Pull GBP for hotel and each dining/spa listing
-- [ ] 6. Fetch first-party dining / spa / contact pages
+- [ ] 6. Capture/render first-party dining / spa / contact pages; run grounded-fact-extraction
 - [ ] 7. Compare NAP, hours, categories, website paths
 - [ ] 8. record_source_finding (quote + party + verdict)
 - [ ] 9. propose_fact for gaps; assess_fact confirm/contest
@@ -75,7 +79,7 @@ Party: Yext and GBP are usually `second` (managed listings). Owned site/press ar
 
 ### 4. First-party pages
 
-Always fetch the current dining and spa URLs (do not trust teasers alone). Prefer:
+Always capture the current dining and spa URLs and run the [rendered-page pipeline](../../../fact-extraction/README.md) (do not trust teasers alone). Prefer:
 
 - `…/dining/`, venue detail pages, `…/spa/`, `…/contact-us/`, press hotel-facts.
 
