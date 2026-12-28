@@ -1,6 +1,6 @@
 # Fact verification at scale
 
-Notes for later. Day-to-day property audits are systematised in project skills:
+Notes for later. The [grounded webpage pipeline](../fact-extraction/README.md) is the first scaffold for rendered content capture, LangExtract candidates and exact evidence checks. The [grounded-fact-extraction skill](../.cursor/skills/grounded-fact-extraction/SKILL.md) defines the required agent workflow for page-derived proposals and verification; structured listing checks remain separate. Day-to-day property audits are systematised in project skills:
 
 - `.cursor/skills/property-fact-audit/SKILL.md` — hotel / dining / spa checks across Fact DB, first-party pages, Yext and GBP
 - `.cursor/skills/fact-db-mcp/SKILL.md` — Provenance / Fact DB MCP tool semantics (propose, findings, dismiss, duplicate)
@@ -90,7 +90,7 @@ One accepted fact should typically drive **1–3 fetches**, not every URL on eve
 ### Extraction and comparison
 
 1. **Deterministic extractors** for NAP, phones, times, counts (regex, schema.org / JSON-LD, GBP structured fields).
-2. **LLM compare** only when wording is fuzzy or a quote must be selected carefully.
+2. **Grounded extraction and comparison** for webpage claims: capture rendered text, use LangExtract for candidate assertions, inspect the source context and resolve entity/role/qualifiers before comparing with SoT. Exact alignment does not prove truth or semantic attribution.
 3. Always store a **verbatim quote** with the finding. Snippets alone are insufficient for review.
 
 ### Pipeline shape
